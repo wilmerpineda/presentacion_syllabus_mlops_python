@@ -1,0 +1,928 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MLOps en Python: De la Práctica a la Producción</title>
+  <style>
+    :root {
+      --ink: #152238;
+      --muted: #637083;
+      --paper: #f7f9fc;
+      --panel: #ffffff;
+      --line: #d9e1ec;
+      --blue: #174a7c;
+      --teal: #167f7a;
+      --green: #5d8736;
+      --gold: #b07d22;
+      --red: #ad3f3f;
+      --shadow: 0 18px 55px rgba(21, 34, 56, 0.14);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      margin: 0;
+      height: 100%;
+      overflow: hidden;
+      font-family: "Segoe UI", Arial, sans-serif;
+      color: var(--ink);
+      background: var(--paper);
+    }
+
+    body {
+      letter-spacing: 0;
+    }
+
+    .deck {
+      height: 100vh;
+      width: 100vw;
+      position: relative;
+      background:
+        linear-gradient(120deg, rgba(23, 74, 124, 0.08), rgba(22, 127, 122, 0.04)),
+        radial-gradient(circle at top left, rgba(176, 125, 34, 0.08), transparent 32%),
+        var(--paper);
+    }
+
+    .slide {
+      display: none;
+      height: 100vh;
+      width: 100vw;
+      padding: 5.5rem 7vw 5rem;
+      align-items: center;
+      justify-content: center;
+      animation: enter 260ms ease-out;
+    }
+
+    .slide.active {
+      display: flex;
+    }
+
+    @keyframes enter {
+      from {
+        opacity: 0;
+        transform: translateX(18px);
+      }
+      to {
+        opacity: 1;
+        transform: translateX(0);
+      }
+    }
+
+    .shell {
+      width: min(1180px, 100%);
+      max-height: calc(100vh - 10.5rem);
+      display: grid;
+      gap: 1.5rem;
+      min-width: 0;
+    }
+
+    .two-col {
+      grid-template-columns: minmax(0, 1.05fr) minmax(320px, 0.95fr);
+      align-items: center;
+    }
+
+    .center {
+      text-align: center;
+      justify-items: center;
+    }
+
+    .kicker {
+      color: var(--teal);
+      font-size: 0.88rem;
+      font-weight: 700;
+      text-transform: uppercase;
+    }
+
+    h1,
+    h2 {
+      margin: 0;
+      line-height: 1.04;
+      letter-spacing: 0;
+    }
+
+    h1 {
+      max-width: 980px;
+      font-size: clamp(2.4rem, 7vw, 5.5rem);
+    }
+
+    h2 {
+      font-size: clamp(2rem, 5vw, 4.1rem);
+    }
+
+    p {
+      margin: 0;
+      color: var(--muted);
+      font-size: clamp(1rem, 2vw, 1.35rem);
+      line-height: 1.55;
+    }
+
+    .lead {
+      max-width: 820px;
+      font-size: clamp(1.1rem, 2.3vw, 1.55rem);
+    }
+
+    .meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.7rem;
+      justify-content: center;
+      margin-top: 0.6rem;
+    }
+
+    .tag {
+      border: 1px solid var(--line);
+      background: rgba(255, 255, 255, 0.82);
+      border-radius: 999px;
+      padding: 0.48rem 0.82rem;
+      color: var(--ink);
+      font-size: 0.92rem;
+      font-weight: 650;
+    }
+
+    .visual {
+      background: rgba(255, 255, 255, 0.76);
+      border: 1px solid rgba(217, 225, 236, 0.95);
+      border-radius: 8px;
+      box-shadow: var(--shadow);
+      padding: 1.25rem;
+      min-height: 330px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .pipeline {
+      display: grid;
+      gap: 0.85rem;
+    }
+
+    .node {
+      display: grid;
+      grid-template-columns: 2.7rem 1fr;
+      gap: 0.8rem;
+      align-items: center;
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-left: 5px solid var(--blue);
+      border-radius: 8px;
+      padding: 0.85rem;
+      box-shadow: 0 8px 22px rgba(21, 34, 56, 0.07);
+    }
+
+    .node.logo-node {
+      grid-template-columns: 5.85rem minmax(0, 1fr);
+    }
+
+    .node > div:last-child {
+      min-width: 0;
+    }
+
+    .node strong,
+    .tool strong,
+    .module strong,
+    .metric strong {
+      display: block;
+      color: var(--ink);
+      font-size: 1rem;
+    }
+
+    .node span,
+    .tool span,
+    .module span,
+    .metric span {
+      display: block;
+      color: var(--muted);
+      font-size: 0.9rem;
+      line-height: 1.35;
+      margin-top: 0.16rem;
+      overflow-wrap: break-word;
+    }
+
+    .node strong,
+    .tool strong,
+    .module strong,
+    .metric strong,
+    .tag,
+    .flow-step,
+    .route-line,
+    .problem {
+      overflow-wrap: break-word;
+    }
+
+    .mark {
+      width: 2.6rem;
+      height: 2.6rem;
+      border-radius: 8px;
+      display: grid;
+      place-items: center;
+      background: #e8f1f6;
+      color: var(--blue);
+      font-weight: 800;
+      font-size: 1.05rem;
+    }
+
+    .logo-pair {
+      display: flex;
+      align-items: center;
+      gap: 0.45rem;
+      width: 5.85rem;
+    }
+
+    .brand-logo {
+      width: 2.6rem;
+      height: 2.6rem;
+      flex: 0 0 auto;
+      border-radius: 8px;
+      background: #fff;
+      box-shadow: inset 0 0 0 1px rgba(217, 225, 236, 0.95);
+    }
+
+    .brand-logo.github-logo {
+      padding: 0.34rem;
+      background: #111827;
+    }
+
+    .brand-logo.git-logo,
+    .brand-logo.mlflow-logo {
+      padding: 0.22rem;
+    }
+
+    .node:nth-child(2) {
+      border-left-color: var(--teal);
+    }
+
+    .node:nth-child(3) {
+      border-left-color: var(--green);
+    }
+
+    .node:nth-child(4) {
+      border-left-color: var(--gold);
+    }
+
+    .node:nth-child(5) {
+      border-left-color: var(--red);
+    }
+
+    .problem-grid,
+    .tool-grid,
+    .module-grid,
+    .evidence-grid {
+      display: grid;
+      gap: 1rem;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .problem,
+    .tool,
+    .module,
+    .metric {
+      min-width: 0;
+      min-height: 138px;
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 1rem;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .problem b {
+      color: var(--red);
+      font-size: 1.8rem;
+      line-height: 1;
+    }
+
+    .flow {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 0.75rem;
+      align-items: stretch;
+    }
+
+    .flow-step {
+      min-width: 0;
+      min-height: 120px;
+      display: grid;
+      place-items: center;
+      text-align: center;
+      padding: 1rem;
+      border-radius: 8px;
+      color: #fff;
+      font-weight: 750;
+      line-height: 1.2;
+      position: relative;
+    }
+
+    .flow-step:nth-child(1) { background: var(--blue); }
+    .flow-step:nth-child(2) { background: var(--teal); }
+    .flow-step:nth-child(3) { background: var(--green); }
+    .flow-step:nth-child(4) { background: var(--gold); }
+    .flow-step:nth-child(5) { background: var(--red); }
+
+    .tool-grid {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+
+    .tool {
+      min-height: 116px;
+    }
+
+    .tool::before {
+      content: attr(data-code);
+      display: grid;
+      place-items: center;
+      width: 2.6rem;
+      height: 2.6rem;
+      margin-bottom: 0.9rem;
+      border-radius: 8px;
+      color: #fff;
+      background: var(--blue);
+      font-weight: 800;
+      font-size: 0.82rem;
+    }
+
+    .module-grid {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .module {
+      min-height: 245px;
+      justify-content: flex-start;
+      gap: 0.9rem;
+    }
+
+    .module-number {
+      color: var(--teal);
+      font-weight: 800;
+      text-transform: uppercase;
+      font-size: 0.78rem;
+    }
+
+    ul {
+      margin: 0;
+      padding-left: 1.1rem;
+      color: var(--muted);
+      line-height: 1.45;
+      font-size: 0.98rem;
+    }
+
+    .quote {
+      font-size: clamp(1.45rem, 3.7vw, 3.1rem);
+      color: var(--ink);
+      line-height: 1.18;
+      font-weight: 760;
+      max-width: 1040px;
+    }
+
+    .route {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 0.9rem;
+      margin-top: 0.4rem;
+    }
+
+    .route-line {
+      display: grid;
+      grid-template-columns: 150px 1fr;
+      gap: 1rem;
+      align-items: center;
+      padding: 0.8rem 1rem;
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      min-width: 0;
+    }
+
+    .route-line b {
+      color: var(--blue);
+    }
+
+    .evaluation {
+      display: grid;
+      grid-template-columns: 0.9fr 1.1fr;
+      gap: 1rem;
+      align-items: stretch;
+    }
+
+    .metric {
+      min-height: 125px;
+    }
+
+    .topbar,
+    .bottombar {
+      position: fixed;
+      left: 0;
+      right: 0;
+      z-index: 10;
+      pointer-events: none;
+    }
+
+    .topbar {
+      top: 0;
+      height: 4.1rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 2rem;
+      background: rgba(247, 249, 252, 0.86);
+      border-bottom: 1px solid rgba(217, 225, 236, 0.9);
+      backdrop-filter: blur(10px);
+    }
+
+    .brand {
+      font-weight: 760;
+      color: var(--ink);
+    }
+
+    .counter {
+      color: var(--muted);
+      font-weight: 650;
+      font-size: 0.92rem;
+    }
+
+    .bottombar {
+      bottom: 0;
+      height: 3.3rem;
+      padding: 0 2rem 1.2rem;
+      display: grid;
+      align-items: end;
+    }
+
+    .progress {
+      height: 0.42rem;
+      background: rgba(217, 225, 236, 0.9);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .progress span {
+      display: block;
+      height: 100%;
+      width: 0;
+      background: linear-gradient(90deg, var(--blue), var(--teal), var(--green));
+      transition: width 220ms ease;
+    }
+
+    .nav {
+      position: fixed;
+      top: 50%;
+      transform: translateY(-50%);
+      z-index: 20;
+      width: 3.2rem;
+      height: 3.2rem;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.92);
+      color: var(--ink);
+      box-shadow: 0 10px 30px rgba(21, 34, 56, 0.14);
+      cursor: pointer;
+      font-size: 2rem;
+      line-height: 1;
+      display: grid;
+      place-items: center;
+      pointer-events: auto;
+    }
+
+    .nav:hover,
+    .nav:focus-visible {
+      outline: 3px solid rgba(22, 127, 122, 0.22);
+      border-color: var(--teal);
+    }
+
+    .nav.prev {
+      left: 1.1rem;
+    }
+
+    .nav.next {
+      right: 1.1rem;
+    }
+
+    .nav:disabled {
+      opacity: 0.35;
+      cursor: default;
+    }
+
+    .caption {
+      color: var(--muted);
+      font-size: 0.9rem;
+      text-align: center;
+      margin-top: 0.7rem;
+    }
+
+    .final-card {
+      width: min(900px, 100%);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.88);
+      box-shadow: var(--shadow);
+      padding: clamp(1.2rem, 4vw, 2.4rem);
+    }
+
+    @media (max-width: 900px) {
+      .slide {
+        padding: 5rem 4.5rem 4.6rem;
+      }
+
+      .shell {
+        max-height: calc(100vh - 9.6rem);
+        overflow: hidden;
+      }
+
+      .two-col,
+      .evaluation {
+        grid-template-columns: 1fr;
+      }
+
+      .visual {
+        min-height: auto;
+      }
+
+      .problem-grid,
+      .module-grid,
+      .tool-grid,
+      .evidence-grid,
+      .flow {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .tool-grid {
+        grid-template-columns: repeat(2, minmax(220px, 1fr));
+      }
+
+      .module {
+        min-height: 190px;
+      }
+    }
+
+    @media (max-width: 620px) {
+      .topbar {
+        padding: 0 1rem;
+      }
+
+      .brand {
+        max-width: 64vw;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      .slide {
+        padding: 4.7rem 1rem 4.4rem;
+      }
+
+      .nav {
+        top: auto;
+        bottom: 0.9rem;
+        transform: none;
+        width: 2.8rem;
+        height: 2.8rem;
+        font-size: 1.6rem;
+      }
+
+      .nav.prev {
+        left: 1rem;
+      }
+
+      .nav.next {
+        right: 1rem;
+      }
+
+      .bottombar {
+        padding: 0 4.4rem 1.95rem;
+      }
+
+      .problem-grid,
+      .module-grid,
+      .tool-grid,
+      .evidence-grid,
+      .flow {
+        grid-template-columns: 1fr;
+      }
+
+      .node.logo-node {
+        grid-template-columns: 1fr;
+      }
+
+      .logo-pair {
+        width: auto;
+      }
+
+      .problem,
+      .tool,
+      .module,
+      .metric,
+      .flow-step {
+        min-height: auto;
+      }
+
+      .route-line {
+        grid-template-columns: 1fr;
+        gap: 0.3rem;
+      }
+
+      ul {
+        font-size: 0.9rem;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="deck" aria-live="polite">
+    <header class="topbar">
+      <div class="brand">MLOps en Python</div>
+      <div class="counter" id="counter">1 / 12</div>
+    </header>
+
+    <button class="nav prev" id="prev" type="button" aria-label="Slide anterior">&#8249;</button>
+    <button class="nav next" id="next" type="button" aria-label="Siguiente slide">&#8250;</button>
+
+    <section class="slide active">
+      <div class="shell center">
+        <div class="kicker">Maestría en Ciencia de Datos</div>
+        <h1>MLOps en Python: De la Práctica a la Producción</h1>
+        <p class="lead">Una ruta para convertir modelos de Machine Learning en soluciones reproducibles, automatizadas, desplegables y monitoreables.</p>
+        <div class="meta">
+          <span class="tag">3 créditos</span>
+          <span class="tag">144 horas</span>
+          <span class="tag">Teórico-práctico</span>
+          <span class="tag">Modalidad virtual</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="slide">
+      <div class="shell two-col">
+        <div>
+          <div class="kicker">Punto de partida</div>
+          <h2>El notebook no es el final del proyecto</h2>
+          <p class="lead">Un modelo puede tener buenas métricas en desarrollo y aun así fallar cuando debe operar con datos cambiantes, usuarios reales, costos, trazabilidad y mantenimiento.</p>
+        </div>
+        <div class="visual">
+          <div class="problem-grid">
+            <div class="problem"><b>01</b><strong>Reproducibilidad</strong><span>Experimentos dificiles de repetir o auditar.</span></div>
+            <div class="problem"><b>02</b><strong>Escalabilidad</strong><span>Soluciones que no soportan nuevos volúmenes o contextos.</span></div>
+            <div class="problem"><b>03</b><strong>Mantenimiento</strong><span>Modelos que envejecen sin monitoreo ni control.</span></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="slide">
+      <div class="shell center">
+        <div class="kicker">Proposito del curso</div>
+        <div class="quote">Diseñar, implementar y gestionar el ciclo de vida completo de modelos de Machine Learning de forma robusta, reproducible y escalable.</div>
+        <p class="lead">La meta no es solo entrenar modelos: es industrializar soluciones de inteligencia artificial con buenas prácticas del ecosistema MLOps.</p>
+      </div>
+    </section>
+
+    <section class="slide">
+      <div class="shell">
+        <div>
+          <div class="kicker">Narrativa del semestre</div>
+          <h2>Del experimento al sistema en producción</h2>
+        </div>
+        <div class="visual">
+          <div class="flow">
+            <div class="flow-step">Notebook experimental</div>
+            <div class="flow-step">Versionamiento y tracking</div>
+            <div class="flow-step">Pipeline automatizado</div>
+            <div class="flow-step">API y despliegue</div>
+            <div class="flow-step">Monitoreo y mejora continua</div>
+          </div>
+          <p class="caption">La historia del curso sigue el camino natural de una solución ML profesional.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="slide">
+      <div class="shell">
+        <div>
+          <div class="kicker">Mapa del curso</div>
+          <h2>Tres módulos, una misma ruta</h2>
+        </div>
+        <div class="module-grid">
+          <article class="module">
+            <div class="module-number">Módulo 1</div>
+            <strong>Fundamentos y ciclo de vida</strong>
+            <span>MLOps, reproducibilidad, Git, DVC, entornos, MLflow y auditoría experimental.</span>
+            <ul>
+              <li>De Data Science a MLOps</li>
+              <li>Gestión de código y datos</li>
+              <li>Tracking de experimentos</li>
+            </ul>
+          </article>
+          <article class="module">
+            <div class="module-number">Módulo 2</div>
+            <strong>Pipelines y despliegue</strong>
+            <span>Automatización del entrenamiento, APIs, Docker, nube y modelos como servicio.</span>
+            <ul>
+              <li>Airflow, Prefect o Kubeflow</li>
+              <li>FastAPI o Flask</li>
+              <li>Entornos productivos</li>
+            </ul>
+          </article>
+          <article class="module">
+            <div class="module-number">Módulo 3</div>
+            <strong>Operación y automatización continua</strong>
+            <span>Monitoreo, drift, CI/CD, testing, gobernanza, ética y escalabilidad.</span>
+            <ul>
+              <li>Evidently AI, Prometheus, Grafana</li>
+              <li>GitHub Actions o GitLab CI</li>
+              <li>Calidad y control continuo</li>
+            </ul>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="slide">
+      <div class="shell two-col">
+        <div>
+          <div class="kicker">Módulo 1</div>
+          <h2>Construir una base reproducible</h2>
+          <p class="lead">Antes de desplegar, el proyecto debe poder repetirse, explicarse y versionarse. En este módulo se ordena el trabajo técnico para que el modelo deje de depender de ejecuciones manuales.</p>
+        </div>
+        <div class="visual">
+          <div class="pipeline">
+            <div class="node logo-node">
+              <div class="logo-pair" aria-hidden="true">
+                <svg class="brand-logo git-logo" viewBox="0 0 64 64" role="img" aria-label="Logo de Git">
+                  <rect x="12" y="12" width="40" height="40" rx="5" fill="#f05033" transform="rotate(45 32 32)"/>
+                  <path d="M29.6 18.4 36 24.8a4.4 4.4 0 1 1-2.8 2.8l-6.4-6.4a4.4 4.4 0 1 1 2.8-2.8Zm9.6 12.8 5.4 5.4a4.4 4.4 0 1 1-2.8 2.8L36.4 34a4.4 4.4 0 0 1-1.4.6v8.1a4.4 4.4 0 1 1-4 0V34.6a4.4 4.4 0 0 1 0-8.2v-1.1l3.8 3.8a4.4 4.4 0 0 1 4.4 2.1Z" fill="#fff"/>
+                </svg>
+                <svg class="brand-logo github-logo" viewBox="0 0 64 64" role="img" aria-label="Logo de GitHub">
+                  <path fill="#fff" d="M32 6.8c-14.2 0-25.7 11.5-25.7 25.7 0 11.4 7.4 21 17.7 24.4 1.3.2 1.8-.6 1.8-1.2v-4.6c-7.2 1.6-8.7-3.1-8.7-3.1-1.2-3-2.9-3.8-2.9-3.8-2.4-1.6.2-1.6.2-1.6 2.6.2 4 2.7 4 2.7 2.3 4 6.2 2.8 7.7 2.2.2-1.7.9-2.8 1.7-3.5-5.8-.7-11.8-2.9-11.8-12.8 0-2.8 1-5.1 2.7-6.9-.3-.7-1.2-3.5.3-6.8 0 0 2.2-.7 7.1 2.7a24.2 24.2 0 0 1 13 0c4.9-3.4 7.1-2.7 7.1-2.7 1.5 3.3.6 6.1.3 6.8 1.7 1.9 2.7 4.1 2.7 6.9 0 9.9-6.1 12.1-11.9 12.8 1 .8 1.8 2.5 1.8 5v7.4c0 .7.5 1.5 1.8 1.2A25.8 25.8 0 0 0 32 6.8Z"/>
+                </svg>
+              </div>
+              <div><strong>Git / GitHub</strong><span>Control de versiones del código y colaboración.</span></div>
+            </div>
+            <div class="node"><div class="mark">D</div><div><strong>DVC</strong><span>Versionamiento de datasets, modelos y artefactos.</span></div></div>
+            <div class="node"><div class="mark">E</div><div><strong>Entornos</strong><span>Requirements, Conda o Poetry para reproducibilidad.</span></div></div>
+            <div class="node">
+              <svg class="brand-logo mlflow-logo" viewBox="0 0 64 64" role="img" aria-label="Logo de MLflow">
+                <rect width="64" height="64" rx="8" fill="#ffffff"/>
+                <path d="M12 43.5V20.5h7.1l7.1 12.9 7.1-12.9h7.1v23h-6.3V31.2l-5.9 10.2h-4.4l-5.9-10.2v12.3H12Z" fill="#0194e2"/>
+                <path d="M45.2 21.1h8.4v6.1h-8.4v-6.1Zm0 9.4h8.4v13h-8.4v-13Z" fill="#ff7f32"/>
+              </svg>
+              <div><strong>MLflow Tracking</strong><span>Métricas, parámetros, artefactos y trazabilidad.</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="slide">
+      <div class="shell two-col">
+        <div>
+          <div class="kicker">Módulo 2</div>
+          <h2>Automatizar, empaquetar y servir</h2>
+          <p class="lead">El modelo empieza a comportarse como un componente de software: se entrena en pipelines, se empaqueta con dependencias claras y se expone como servicio para otros sistemas.</p>
+        </div>
+        <div class="visual">
+          <div class="tool-grid">
+            <div class="tool" data-code="AIR"><strong>Orquestación</strong><span>Airflow, Prefect o Kubeflow Pipelines.</span></div>
+            <div class="tool" data-code="API"><strong>Servicios</strong><span>Flask o FastAPI para modelos consumibles.</span></div>
+            <div class="tool" data-code="DOC"><strong>Docker</strong><span>Contenedores para transportar el entorno.</span></div>
+            <div class="tool" data-code="CLD"><strong>Nube</strong><span>AWS, Azure, GCP, REST, gRPC o serverless.</span></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="slide">
+      <div class="shell two-col">
+        <div>
+          <div class="kicker">Módulo 3</div>
+          <h2>Operar modelos vivos</h2>
+          <p class="lead">En producción, el reto cambia: detectar degradación, probar cambios, automatizar entregas y tomar decisiones responsables sobre sesgos, costos y escalabilidad.</p>
+        </div>
+        <div class="visual">
+          <div class="pipeline">
+            <div class="node"><div class="mark">DR</div><div><strong>Data drift y model drift</strong><span>Cambios en datos, patrones y rendimiento.</span></div></div>
+            <div class="node"><div class="mark">MO</div><div><strong>Monitoreo</strong><span>Evidently AI, Prometheus y Grafana.</span></div></div>
+            <div class="node"><div class="mark">CI</div><div><strong>CI/CD para ML</strong><span>Testing de datos, modelos y pipelines.</span></div></div>
+            <div class="node"><div class="mark">GE</div><div><strong>Gobernanza</strong><span>Auditoría, documentación, ética y resiliencia.</span></div></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="slide">
+      <div class="shell">
+        <div>
+          <div class="kicker">Estrategia didactica</div>
+          <h2>Aprender MLOps haciendo MLOps</h2>
+        </div>
+        <div class="route">
+          <div class="route-line"><b>Proyecto aplicado</b><span>Una problemática real o simulada se trabaja como entregable profesional.</span></div>
+          <div class="route-line"><b>Estudio de caso</b><span>Análisis técnico y comunicación de decisiones ante contextos concretos.</span></div>
+          <div class="route-line"><b>Talleres tecnologicos</b><span>Scripts, notebooks, modelos, APIs, configuraciones y pipelines.</span></div>
+          <div class="route-line"><b>Trabajo cooperativo</b><span>Construcción colaborativa, discusión técnica y coevaluación.</span></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="slide">
+      <div class="shell">
+        <div>
+          <div class="kicker">Evaluacion</div>
+          <h2>Evidencias cercanas al trabajo profesional</h2>
+        </div>
+        <div class="evaluation">
+          <div class="visual">
+            <div class="pipeline">
+              <div class="node"><div class="mark">NB</div><div><strong>Notebooks y código</strong><span>Procesos, experimentos, resultados y decisiones reproducibles.</span></div></div>
+              <div class="node"><div class="mark">IN</div><div><strong>Informes técnicos</strong><span>Análisis riguroso y comunicación clara para audiencias no especializadas.</span></div></div>
+              <div class="node"><div class="mark">DE</div><div><strong>Socializacion</strong><span>Presentaciones, debates, foros y sustentacion de resultados.</span></div></div>
+            </div>
+          </div>
+          <div class="evidence-grid">
+            <div class="metric"><strong>Casos aplicados</strong><span>Diagnóstico, solución y reflexión técnica.</span></div>
+            <div class="metric"><strong>Cuestionarios</strong><span>Seguimiento formativo y sumativo.</span></div>
+            <div class="metric"><strong>Ejercicios guiados</strong><span>Práctica incremental con herramientas del ecosistema.</span></div>
+            <div class="metric"><strong>Producto final</strong><span>Un flujo MLOps defendible, documentado y ejecutable.</span></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="slide">
+      <div class="shell center">
+        <div class="kicker">Resultado esperado</div>
+        <h2>Al finalizar, el estudiante debe poder llevar una solución ML mucho más cerca de producción</h2>
+        <p class="lead">Con versionamiento, trazabilidad, automatización, despliegue, monitoreo y criterios de calidad que permitan mantener el modelo después del primer entrenamiento.</p>
+      </div>
+    </section>
+
+    <section class="slide">
+      <div class="shell center">
+        <div class="final-card">
+          <div class="kicker">Inicio de la ruta</div>
+          <h2>La pregunta central del curso</h2>
+          <p class="lead">¿Cómo pasamos de un modelo que funciona en mi máquina a una solución confiable que puede operar, cambiar y mejorar en el tiempo?</p>
+          <div class="meta">
+            <span class="tag">Reproducir</span>
+            <span class="tag">Automatizar</span>
+            <span class="tag">Desplegar</span>
+            <span class="tag">Monitorear</span>
+            <span class="tag">Gobernar</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <footer class="bottombar">
+      <div class="progress" aria-hidden="true"><span id="progress"></span></div>
+    </footer>
+  </main>
+
+  <script>
+    const slides = Array.from(document.querySelectorAll(".slide"));
+    const prev = document.getElementById("prev");
+    const next = document.getElementById("next");
+    const counter = document.getElementById("counter");
+    const progress = document.getElementById("progress");
+    let current = 0;
+
+    function showSlide(index) {
+      current = Math.max(0, Math.min(index, slides.length - 1));
+      slides.forEach((slide, i) => slide.classList.toggle("active", i === current));
+      counter.textContent = `${current + 1} / ${slides.length}`;
+      progress.style.width = `${((current + 1) / slides.length) * 100}%`;
+      prev.disabled = current === 0;
+      next.disabled = current === slides.length - 1;
+    }
+
+    prev.addEventListener("click", () => showSlide(current - 1));
+    next.addEventListener("click", () => showSlide(current + 1));
+
+    document.addEventListener("keydown", (event) => {
+      if (event.key === "ArrowRight" || event.key === " " || event.key === "PageDown") {
+        event.preventDefault();
+        showSlide(current + 1);
+      }
+
+      if (event.key === "ArrowLeft" || event.key === "PageUp") {
+        event.preventDefault();
+        showSlide(current - 1);
+      }
+
+      if (event.key === "Home") {
+        event.preventDefault();
+        showSlide(0);
+      }
+
+      if (event.key === "End") {
+        event.preventDefault();
+        showSlide(slides.length - 1);
+      }
+    });
+
+    showSlide(0);
+  </script>
+</body>
+</html>
